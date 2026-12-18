@@ -555,7 +555,8 @@
   <script>
     function updateClock() {
       const now = new Date();
-      document.getElementById('clock-pill').textContent = now.toLocaleTimeString('ru-RU');
+      const el = document.getElementById('clock-pill');
+      if (el) el.textContent = now.toLocaleTimeString('ru-RU');
     }
     setInterval(updateClock, 1000);
     updateClock();
@@ -570,7 +571,7 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (['1', '2'].includes(e.key)) switchWorkspace(e.key);
+      if (e.key === '1' || e.key === '2') switchWorkspace(e.key);
     });
 
     function setAccent(hex, glow) {
@@ -584,12 +585,13 @@
     }
 
     function copyText(text, el) {
-      navigator.clipboard?.writeText(text);
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
       const old = el.textContent;
       el.textContent = 'COPIED!';
-      setTimeout(() => (el.textContent = old), 1200);
+      setTimeout(() => { el.textContent = old; }, 1200);
     }
 
+    // 3D ASCII-рендер креста Габриэля
     let angleA = 0;
     let angleB = 0;
     let isEnraged = false;
@@ -611,8 +613,8 @@
       if (!isWallpaperPaused) {
         const width = 64;
         const height = 26;
-        const zBuffer = new Float32Array(width * height).fill(0);
-        const output = new Array(width * height).fill(' ');
+        const zBuffer = new Float32Array(width * height);
+        const output = Array.from({ length: width * height }, () => ' ');
         const chars = '.,-~:;=!*#$@';
 
         const cosA = Math.cos(angleA), sinA = Math.sin(angleA);
@@ -634,7 +636,7 @@
             if (ooz > zBuffer[idx]) {
               zBuffer[idx] = ooz;
               const cIdx = Math.max(0, Math.min(chars.length - 1, Math.floor(lum * (chars.length - 1))));
-              output[idx] = chars[cIdx];
+              output[idx] = chars.charAt(cIdx);
             }
           }
         }
@@ -659,7 +661,8 @@
         for (let j = 0; j < height; j++) {
           frame += output.slice(j * width, (j + 1) * width).join('') + '\n';
         }
-        document.getElementById('ascii-canvas').textContent = frame;
+        const canvasEl = document.getElementById('ascii-canvas');
+        if (canvasEl) canvasEl.textContent = frame;
 
         const speed = (isEnraged ? 0.085 : 0.025) * weSpeedMultiplier;
         angleA += speed * 0.6;
@@ -669,17 +672,16 @@
     }
     renderGabriel();
 
+    // Инициализация 36 частотных столбиков CAVA
     const BANDS = 36;
     const eqContainer = document.getElementById('cava-eq');
-    const barElements = [];
+    const barElements = Array.from({ length: BANDS }, () => {
+      const bar = document.createElement('i');
+      if (eqContainer) eqContainer.appendChild(bar);
+      return bar;
+    });
     const smoothedValues = new Float32Array(BANDS).fill(6);
     let audioGain = 1.8;
-
-    for (let i = 0; i < BANDS; i++) {
-      const bar = document.createElement('i');
-      eqContainer.appendChild(bar);
-      barElements.push(bar);
-    }
 
     function handleSystemAudio(audioArray) {
       if (isWallpaperPaused || !audioArray || audioArray.length < 128) return;
@@ -687,27 +689,29 @@
       let maxVal = 0;
       for (let i = 0; i < BANDS; i++) {
         const idx = Math.floor((i / BANDS) * 64);
-        const raw = ((audioArray[idx] + audioArray[idx + 64]) * 0.5) * audioGain;
+        const raw = ((audioArray.at(idx) + audioArray.at(idx + 64)) * 0.5) * audioGain;
         const target = Math.min(100, Math.max(6, raw * 100));
 
-        if (target > smoothedValues[i]) {
-          smoothedValues[i] = target;
+        if (target > smoothedValues.at(i)) {
+          smoothedValues.set([target], i);
         } else {
-          smoothedValues[i] = Math.max(6, smoothedValues[i] * 0.82);
+          smoothedValues.set([Math.max(6, smoothedValues.at(i) * 0.82)], i);
         }
 
-        barElements[i].style.height = smoothedValues[i].toFixed(1) + '%';
-        if (smoothedValues[i] > maxVal) maxVal = smoothedValues[i];
+        barElements.at(i).style.height = smoothedValues.at(i).toFixed(1) + '%';
+        if (smoothedValues.at(i) > maxVal) maxVal = smoothedValues.at(i);
       }
 
       const statusEl = document.getElementById('cava-status');
       const peakEl = document.getElementById('cava-peak');
-      if (maxVal > 10) {
-        statusEl.textContent = 'STREAM: ACTIVE';
-        peakEl.textContent = `PEAK: ${Math.round(maxVal)}%`;
-      } else {
-        statusEl.textContent = 'IDLE // SILENCE';
-        peakEl.textContent = 'PEAK: 0%';
+      if (statusEl && peakEl) {
+        if (maxVal > 10) {
+          statusEl.textContent = 'STREAM: ACTIVE';
+          peakEl.textContent = `PEAK: ${Math.round(maxVal)}%`;
+        } else {
+          statusEl.textContent = 'IDLE // SILENCE';
+          peakEl.textContent = 'PEAK: 0%';
+        }
       }
     }
 
@@ -715,6 +719,7 @@
       window.wallpaperRegisterAudioListener(handleSystemAudio);
     }
 
+    // Настройки Wallpaper Engine
     window.wallpaperPropertyListener = {
       applyUserProperties: function(p) {
         if (p.schemecolor) {
@@ -722,18 +727,12 @@
           const hex = '#' + rgb.map(x => x.toString(16).padStart(2, '0')).join('');
           setAccent(hex, `${hex}73`);
         }
-        if (p.startworkspace) {
-          switchWorkspace(p.startworkspace.value);
-        }
+        if (p.startworkspace) switchWorkspace(p.startworkspace.value);
         if (p.customwallpaper && p.customwallpaper.value) {
           applyWallpaper('file:///' + p.customwallpaper.value.replace(/\\/g, '/'));
         }
-        if (p.rotationspeed) {
-          weSpeedMultiplier = p.rotationspeed.value;
-        }
-        if (p.audiogain) {
-          audioGain = p.audiogain.value;
-        }
+        if (p.rotationspeed) weSpeedMultiplier = p.rotationspeed.value;
+        if (p.audiogain) audioGain = p.audiogain.value;
         if (p.ws1calm && p.ws1calm.value) {
           calmLine = p.ws1calm.value;
           if (!isEnraged) document.getElementById('gabriel-quote').textContent = calmLine;
