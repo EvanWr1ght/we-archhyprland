@@ -86,13 +86,24 @@
       gap: 8px;
     }
 
-    .arch-badge {
+        .arch-badge {
       color: var(--accent);
       font-weight: 800;
       font-size: 13px;
-      padding-right: 6px;
+      padding-right: 8px;
       border-right: 1px solid rgba(255, 255, 255, 0.1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
+
+    .arch-badge svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      filter: drop-shadow(0 0 6px var(--accent-glow));
+    }
+
 
     .ws-btn {
       background: transparent;
@@ -424,14 +435,15 @@
 
   <header class="waybar">
     <div class="waybar-left">
-      <span class="arch-badge"> ARCH</span>
+            <span class="arch-badge">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2C10.9 4.7 10.2 6.5 9 9.1c.7.8 1.6 1.7 3.1 2.7-1.6-.6-2.7-1.3-3.5-2C7.1 13 4.7 17.5 2 22c3.5-2 6.2-3.3 8.8-3.8-.1-.5-.2-1-.2-1.6v-.1c.1-2.1 1.2-3.7 2.5-3.6 1.3.1 2.2 1.8 2.1 3.9 0 .4-.1.8-.2 1.2 2.5.5 5.2 1.8 8.6 3.8-.7-1.3-1.3-2.5-1.9-3.6-.9-.7-1.9-1.7-3.9-2.7 1.4.4 2.4.8 3.1 1.2C15.1 6.2 14.6 4.8 12 2z"/>
+        </svg>
+        ARCH
+      </span>
       <button class="ws-btn active" data-ws="1" onclick="switchWorkspace('1')">1 // gabriel</button>
       <button class="ws-btn" data-ws="2" onclick="switchWorkspace('2')">2 // fastfetch</button>
-    </div>
-    <div class="waybar-right">
-      <div class="pill">WM: <span>Hyprland</span></div>
-      <div class="pill" id="clock-pill">00:00:00</div>
-    </div>
+
   </header>
 
   <main class="desktop">
