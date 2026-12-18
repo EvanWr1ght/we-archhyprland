@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arch Linux & Hyprland // Wallpaper Engine</title>
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #060908;
+      --win-bg: rgba(9, 13, 12, 0.78);
+      --win-border: rgba(16, 185, 129, 0.45);
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.35);
+      --text-main: #e2e8f0;
+      --text-muted: #64748b;
+      --danger: #ef4444;
+      --radius: 10px;
+      --gap: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #wallpaper-layer {
+      position: fixed;
+      inset: 0;
+      background: url('bg.jpg') center/cover no-repeat;
+      filter: brightness(0.45) contrast(1.1);
+      transform: scale(1.02);
+      z-index: 0;
+      transition: background-image 0.4s ease;
+    }
+
+    #scanlines {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Waybar */
+    .waybar {
+      position: fixed;
+      top: 10px;
+      left: 14px;
+      right: 14px;
+      height: 36px;
+      background: rgba(8, 12, 11, 0.85);
+      border: 1px solid var(--win-border);
+      border-radius: 8px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 10;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .waybar-left, .waybar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arch-badge {
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 13px;
+      padding-right: 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ws-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .ws-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .ws-btn.active {
+      color: #04100c;
+      background: var(--accent);
+      font-weight: 700;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .pill span {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Рабочая область Hyprland */
+    .desktop {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 58px 14px 14px;
+    }
+
+    .workspace {
+      display: none;
+      width: 100%;
+      height: 100%;
+      animation: hyprFade 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .workspace.active {
+      display: grid;
+    }
+
+    @keyframes hyprFade {
+      from { opacity: 0; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .hypr-win {
+      background: var(--win-bg);
+      border: 1.5px solid var(--win-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hypr-win:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 22px var(--accent-glow);
+    }
+
+    .win-bar {
+      height: 28px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .win-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .win-dots i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      display: inline-block;
+    }
+
+    .win-dots i:first-child { background: var(--accent); }
+
+    /* Воркспейс 1: 3D Gabriel */
+    #ws-1 {
+      grid-template-columns: 1fr;
+    }
+
+    .gabriel-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      padding: 16px;
+    }
+
+    #ascii-canvas {
+      font-size: clamp(9px, 1.35vw, 15px);
+      line-height: 1.05;
+      color: var(--accent);
+      text-shadow: 0 0 10px var(--accent-glow);
+      white-space: pre;
+      text-align: center;
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .gabriel-stage.enraged #ascii-canvas {
+      color: var(--danger);
+      text-shadow: 0 0 16px rgba(239, 68, 68, 0.7);
+    }
+
+    .gabriel-quote {
+      margin-top: 18px;
+      font-size: clamp(13px, 1.4vw, 18px);
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--text-main);
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .gabriel-stage.enraged .gabriel-quote {
+      color: var(--danger);
+    }
+
+    .gabriel-hint {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Воркспейс 2: Fastfetch + Cava + Links */
+    #ws-2 {
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: 1.1fr 0.9fr;
+      gap: var(--gap);
+    }
+
+    .win-fetch {
+      grid-row: 1 / 3;
+    }
+
+    .fetch-body {
+      padding: 20px;
+      display: flex;
+      gap: 22px;
+      align-items: center;
+      height: 100%;
+    }
+
+    .arch-ascii {
+      color: var(--accent);
+      font-size: clamp(9px, 1vw, 13px);
+      line-height: 1.15;
+      white-space: pre;
+      text-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .fetch-info {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+    }
+
+    .fetch-host {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .fetch-host span {
+      color: var(--text-main);
+    }
+
+    .fetch-row b {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .palette-bars {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .palette-bars span {
+      width: 22px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    /* Системный аудиовизуализатор CAVA */
+    .cava-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .cava-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .cava-title {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .cava-status {
+      font-size: 11px;
+      color: var(--accent);
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .cava-eq {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 105px;
+      padding: 8px 0 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .cava-eq i {
+      flex: 1;
+      height: 6%;
+      background: linear-gradient(to top, var(--accent), #a7f3d0);
+      border-radius: 2px 2px 0 0;
+      box-shadow: 0 0 8px var(--accent-glow);
+      will-change: height;
+    }
+
+    .cava-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Соцсети / Контакты */
+    .social-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      height: 100%;
+    }
+
+    .social-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 13px;
+    }
+
+    .social-item b {
+      color: var(--accent);
+    }
+
+    .copy-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .copy-tag:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 850px) {
+      #ws-2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        overflow-y: auto;
+      }
+      .win-fetch { grid-row: auto; }
+      .fetch-body { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wallpaper-layer"></div>
+  <div id="scanlines"></div>
+
+  <header class="waybar">
+    <div class="waybar-left">
+      <span class="arch-badge"> ARCH</span>
+      <button class="ws-btn active" data-ws="1" onclick="switchWorkspace('1')">1 // gabriel</button>
+      <button class="ws-btn" data-ws="2" onclick="switchWorkspace('2')">2 // fastfetch</button>
+    </div>
+    <div class="waybar-right">
+      <div class="pill">WM: <span>Hyprland</span></div>
+      <div class="pill" id="clock-pill">00:00:00</div>
+    </div>
+  </header>
+
+  <main class="desktop">
+    <!-- Воркспейс 1 -->
+    <section class="workspace active" id="ws-1">
+      <div class="hypr-win">
+        <div class="win-bar">
+          <div class="win-dots"><i></i><i></i><i></i></div>
+          <span>kitty — gabriel_3d_renderer.sh</span>
+          <span>[CLICK TO ENRAGE]</span>
+        </div>
+        <div class="gabriel-stage" id="gabriel-stage" onclick="toggleEnrage()">
+          <pre id="ascii-canvas"></pre>
+          <div class="gabriel-quote" id="gabriel-quote">MACHINE, TURN BACK NOW.</div>
+          <div class="gabriel-hint">[ ЛКМ по кресту — сменить состояние // Клавиши 1 / 2 — переключение столов ]</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Воркспейс 2 -->
+    <section class="workspace" id="ws-2">
+      <div class="hypr-win win-fetch">
+        <div class="win-bar">
+          <div class="win-dots"><i></i><i></i><i></i></div>
+          <span>kitty — fastfetch</span>
+          <span>zsh</span>
+        </div>
+        <div class="fetch-body">
+          <pre class="arch-ascii">
+                   -`
+                  .o+`
+                 `ooo/
+                `+oooo:
+               `+oooooo:
+               -+oooooo+:
+             `/:-:++oooo+:
+            `/++++/+++++++:
+           `/++++++++++++++:
+          `/+++ooooooooooooo/`
+         ./ooosssso++osssssso+`
+        .oossssso-````/ossssss+`
+       -osssssso.      :ssssssso.
+      :osssssss/        osssso+++.
+     /ossssssss/        +ssssooo/-
+   `/ossssso+/:-        -:/+osssso+-
+  `+sso+:-`                 `.-/+oso:
+ `++:.                           `-/+/
+ .`                                 `/
+          </pre>
+          <div class="fetch-info">
+            <div class="fetch-host" id="fetch-host">ArchLinux<span>@</span>EvanWr1ght</div>
+            <div class="fetch-row" id="fetch-os"><b>OS:</b> Arch Linux x86_64</div>
+            <div class="fetch-row" id="fetch-wm"><b>WM:</b> Hyprland (Wayland)</div>
+            <div class="fetch-row"><b>Shell:</b> zsh 5.9 + starship</div>
+            <div class="fetch-row" id="fetch-stack"><b>Stack:</b> Python, JS, CSS, HTML, C++, Node.js</div>
+            <div class="fetch-row"><b>Audio:</b> PipeWire System Capture</div>
+            <div class="palette-bars">
+              <span style="background:#ef4444"></span>
+              <span style="background:#f59e0b"></span>
+              <span style="background:#10b981"></span>
+              <span style="background:#06b6d4"></span>
+              <span style="background:#8b5cf6"></span>
+              <span style="background:#ec4899"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hypr-win">
+        <div class="win-bar">
+          <div class="win-dots"><i></i><i></i><i></i></div>
+          <span>cava — pipewire-pulse</span>
+          <span>36-BANDS // STEREO</span>
+        </div>
+        <div class="cava-body">
+          <div class="cava-header">
+            <div class="cava-title">SYSTEM AUDIO SPECTRUM</div>
+            <div class="cava-status" id="cava-status">LISTENING...</div>
+          </div>
+          <div class="cava-eq" id="cava-eq"></div>
+          <div class="cava-footer">
+            <span>20Hz (BASS)</span>
+            <span id="cava-peak">PEAK: 0%</span>
+            <span>20kHz (TREBLE)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hypr-win">
+        <div class="win-bar">
+          <div class="win-dots"><i></i><i></i><i></i></div>
+          <span>contacts.sh</span>
+          <span>read-only</span>
+        </div>
+        <div class="social-body">
+          <div class="social-item">
+            <span id="tg-label"><b>Telegram</b> // @cekcumagister</span>
+            <span class="copy-tag" id="tg-copy" onclick="copyText('@cekcumagister', this)">COPY</span>
+          </div>
+          <div class="social-item">
+            <span><b>Environment</b> // Wallpaper Engine Web</span>
+            <span style="color:var(--accent); font-size:11px;">ACTIVE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock-pill').textContent = now.toLocaleTimeString('ru-RU');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function switchWorkspace(wsId) {
+      document.querySelectorAll('.workspace').forEach(w => w.classList.remove('active'));
+      document.querySelectorAll('.ws-btn').forEach(b => b.classList.remove('active'));
+      const target = document.getElementById('ws-' + wsId);
+      const btn = document.querySelector(`.ws-btn[data-ws="${wsId}"]`);
+      if (target) target.classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (['1', '2'].includes(e.key)) switchWorkspace(e.key);
+    });
+
+    function setAccent(hex, glow) {
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-glow', glow);
+      document.documentElement.style.setProperty('--win-border', glow);
+    }
+
+    function applyWallpaper(url) {
+      document.getElementById('wallpaper-layer').style.backgroundImage = `url('${url}')`;
+    }
+
+    function copyText(text, el) {
+      navigator.clipboard?.writeText(text);
+      const old = el.textContent;
+      el.textContent = 'COPIED!';
+      setTimeout(() => (el.textContent = old), 1200);
+    }
+
+    let angleA = 0;
+    let angleB = 0;
+    let isEnraged = false;
+    let weSpeedMultiplier = 1.0;
+    let isWallpaperPaused = false;
+
+    let calmLine = 'MACHINE, TURN BACK NOW.';
+    let rageLine = 'YOU INSIGNIFICANT FUCK!';
+
+    function toggleEnrage() {
+      isEnraged = !isEnraged;
+      const stage = document.getElementById('gabriel-stage');
+      const quote = document.getElementById('gabriel-quote');
+      stage.classList.toggle('enraged', isEnraged);
+      quote.textContent = isEnraged ? rageLine : calmLine;
+    }
+
+    function renderGabriel() {
+      if (!isWallpaperPaused) {
+        const width = 64;
+        const height = 26;
+        const zBuffer = new Float32Array(width * height).fill(0);
+        const output = new Array(width * height).fill(' ');
+        const chars = '.,-~:;=!*#$@';
+
+        const cosA = Math.cos(angleA), sinA = Math.sin(angleA);
+        const cosB = Math.cos(angleB), sinB = Math.sin(angleB);
+
+        function plotPoint(x, y, z, lum) {
+          const y1 = y * cosA - z * sinA;
+          const z1 = y * sinA + z * cosA;
+          const x2 = x * cosB - z1 * sinB;
+          const z2 = x * sinB + z1 * cosB + 5.2;
+
+          if (z2 <= 0.1) return;
+          const ooz = 1 / z2;
+          const xp = Math.floor(width / 2 + 28 * ooz * x2 * 1.9);
+          const yp = Math.floor(height / 2 - 28 * ooz * y1 * 0.95);
+
+          if (xp >= 0 && xp < width && yp >= 0 && yp < height) {
+            const idx = xp + yp * width;
+            if (ooz > zBuffer[idx]) {
+              zBuffer[idx] = ooz;
+              const cIdx = Math.max(0, Math.min(chars.length - 1, Math.floor(lum * (chars.length - 1))));
+              output[idx] = chars[cIdx];
+            }
+          }
+        }
+
+        for (let y = -1.7; y <= 1.7; y += 0.08) {
+          for (let x = -0.26; x <= 0.26; x += 0.08) {
+            for (let z = -0.22; z <= 0.22; z += 0.08) {
+              plotPoint(x, y, z, 0.55 + (y + 1.7) / 6.8 + (0.22 - z));
+            }
+          }
+        }
+
+        for (let x = -1.15; x <= 1.15; x += 0.08) {
+          for (let y = 0.35; y <= 0.85; y += 0.08) {
+            for (let z = -0.22; z <= 0.22; z += 0.08) {
+              plotPoint(x, y, z, 0.65 + (1.15 - Math.abs(x)) / 4);
+            }
+          }
+        }
+
+        let frame = '';
+        for (let j = 0; j < height; j++) {
+          frame += output.slice(j * width, (j + 1) * width).join('') + '\n';
+        }
+        document.getElementById('ascii-canvas').textContent = frame;
+
+        const speed = (isEnraged ? 0.085 : 0.025) * weSpeedMultiplier;
+        angleA += speed * 0.6;
+        angleB += speed;
+      }
+      requestAnimationFrame(renderGabriel);
+    }
+    renderGabriel();
+
+    const BANDS = 36;
+    const eqContainer = document.getElementById('cava-eq');
+    const barElements = [];
+    const smoothedValues = new Float32Array(BANDS).fill(6);
+    let audioGain = 1.8;
+
+    for (let i = 0; i < BANDS; i++) {
+      const bar = document.createElement('i');
+      eqContainer.appendChild(bar);
+      barElements.push(bar);
+    }
+
+    function handleSystemAudio(audioArray) {
+      if (isWallpaperPaused || !audioArray || audioArray.length < 128) return;
+
+      let maxVal = 0;
+      for (let i = 0; i < BANDS; i++) {
+        const idx = Math.floor((i / BANDS) * 64);
+        const raw = ((audioArray[idx] + audioArray[idx + 64]) * 0.5) * audioGain;
+        const target = Math.min(100, Math.max(6, raw * 100));
+
+        if (target > smoothedValues[i]) {
+          smoothedValues[i] = target;
+        } else {
+          smoothedValues[i] = Math.max(6, smoothedValues[i] * 0.82);
+        }
+
+        barElements[i].style.height = smoothedValues[i].toFixed(1) + '%';
+        if (smoothedValues[i] > maxVal) maxVal = smoothedValues[i];
+      }
+
+      const statusEl = document.getElementById('cava-status');
+      const peakEl = document.getElementById('cava-peak');
+      if (maxVal > 10) {
+        statusEl.textContent = 'STREAM: ACTIVE';
+        peakEl.textContent = `PEAK: ${Math.round(maxVal)}%`;
+      } else {
+        statusEl.textContent = 'IDLE // SILENCE';
+        peakEl.textContent = 'PEAK: 0%';
+      }
+    }
+
+    if (window.wallpaperRegisterAudioListener) {
+      window.wallpaperRegisterAudioListener(handleSystemAudio);
+    }
+
+    window.wallpaperPropertyListener = {
+      applyUserProperties: function(p) {
+        if (p.schemecolor) {
+          const rgb = p.schemecolor.value.split(' ').map(c => Math.ceil(c * 255));
+          const hex = '#' + rgb.map(x => x.toString(16).padStart(2, '0')).join('');
+          setAccent(hex, `${hex}73`);
+        }
+        if (p.startworkspace) {
+          switchWorkspace(p.startworkspace.value);
+        }
+        if (p.customwallpaper && p.customwallpaper.value) {
+          applyWallpaper('file:///' + p.customwallpaper.value.replace(/\\/g, '/'));
+        }
+        if (p.rotationspeed) {
+          weSpeedMultiplier = p.rotationspeed.value;
+        }
+        if (p.audiogain) {
+          audioGain = p.audiogain.value;
+        }
+        if (p.ws1calm && p.ws1calm.value) {
+          calmLine = p.ws1calm.value;
+          if (!isEnraged) document.getElementById('gabriel-quote').textContent = calmLine;
+        }
+        if (p.ws1rage && p.ws1rage.value) {
+          rageLine = p.ws1rage.value;
+          if (isEnraged) document.getElementById('gabriel-quote').textContent = rageLine;
+        }
+        if (p.fetchhost && p.fetchhost.value) {
+          document.getElementById('fetch-host').innerHTML = p.fetchhost.value.replace('@', '<span>@</span>');
+        }
+        if (p.fetchos && p.fetchos.value) {
+          document.getElementById('fetch-os').innerHTML = `<b>OS:</b> ${p.fetchos.value}`;
+        }
+        if (p.fetchwm && p.fetchwm.value) {
+          document.getElementById('fetch-wm').innerHTML = `<b>WM:</b> ${p.fetchwm.value}`;
+        }
+        if (p.fetchstack && p.fetchstack.value) {
+          document.getElementById('fetch-stack').innerHTML = `<b>Stack:</b> ${p.fetchstack.value}`;
+        }
+        if (p.socialtg && p.socialtg.value) {
+          const tgVal = p.socialtg.value;
+          document.getElementById('tg-label').innerHTML = `<b>Telegram</b> // ${tgVal}`;
+          document.getElementById('tg-copy').onclick = function() { copyText(tgVal, this); };
+        }
+      },
+      setPaused: function(isPaused) {
+        isWallpaperPaused = isPaused;
+      }
+    };
+  </script>
+</body>
+</html>
+

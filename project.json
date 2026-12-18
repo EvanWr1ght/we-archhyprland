@@ -1,0 +1,95 @@
+{
+  "title": "Arch Linux & Hyprland Interactive Desktop [ULTRAKILL]",
+  "description": "Интерактивный рабочий стол в стиле Arch Linux / Hyprland с 3D ASCII-рендером, fastfetch и живым системным аудио-спектроанализатором.",
+  "file": "index.html",
+  "type": "web",
+  "preview": "bg.jpg",
+  "tags": ["Cyberpunk", "Sci-Fi", "Abstract"],
+  "general": {
+    "supportsaudioprocessing": true,
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "Accent Color (Неоновый акцент)",
+        "type": "color",
+        "value": "0.06 0.72 0.50"
+      },
+      "startworkspace": {
+        "order": 1,
+        "text": "Active Workspace (Рабочий стол)",
+        "type": "combo",
+        "value": "1",
+        "options": [
+          { "label": "1 // 3D Gabriel", "value": "1" },
+          { "label": "2 // Fastfetch & Cava", "value": "2" }
+        ]
+      },
+      "customwallpaper": {
+        "order": 2,
+        "text": "Wallpaper (Фоновая картинка)",
+        "type": "file",
+        "value": ""
+      },
+      "rotationspeed": {
+        "order": 3,
+        "text": "3D Speed (Скорость 3D-креста)",
+        "type": "slider",
+        "min": 0.2,
+        "max": 3.0,
+        "value": 1.0,
+        "editable": true
+      },
+      "audiogain": {
+        "order": 4,
+        "text": "Audio Sensitivity (Чувствительность эквалайзера)",
+        "type": "slider",
+        "min": 0.5,
+        "max": 4.0,
+        "value": 1.8,
+        "editable": true
+      },
+      "ws1calm": {
+        "order": 5,
+        "text": "WS1 // Реплика (Обычная)",
+        "type": "textinput",
+        "value": "MACHINE, TURN BACK NOW."
+      },
+      "ws1rage": {
+        "order": 6,
+        "text": "WS1 // Реплика (ENRAGED)",
+        "type": "textinput",
+        "value": "YOU INSIGNIFICANT FUCK!"
+      },
+      "fetchhost": {
+        "order": 7,
+        "text": "WS2 // Host@Nick",
+        "type": "textinput",
+        "value": "ArchLinux@EvanWr1ght"
+      },
+      "fetchos": {
+        "order": 8,
+        "text": "WS2 // OS",
+        "type": "textinput",
+        "value": "Arch Linux x86_64"
+      },
+      "fetchwm": {
+        "order": 9,
+        "text": "WS2 // WM",
+        "type": "textinput",
+        "value": "Hyprland (Wayland)"
+      },
+      "fetchstack": {
+        "order": 10,
+        "text": "WS2 // Stack",
+        "type": "textinput",
+        "value": "Python, JS, CSS, HTML, C++, Node.js"
+      },
+      "socialtg": {
+        "order": 11,
+        "text": "WS2 // Telegram",
+        "type": "textinput",
+        "value": "@magistraaaaal"
+      }
+    }
+  }
+}
